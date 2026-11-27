@@ -167,11 +167,13 @@ body {
   border-radius: 10px;
   background: var(--bg-card);
   border: 1px solid var(--border);
+  color: #ffffff;
 }
 
 .banner.error {
   border-color: #fca5a5;
-  color: #fca5a5;
+  background: rgba(185, 28, 28, 0.55);
+  color: #ffffff;
 }
 
 .banner.success {

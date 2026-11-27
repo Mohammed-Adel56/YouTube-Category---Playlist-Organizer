@@ -208,7 +208,11 @@ body {
 
 .input:focus,
 .select:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-mid);
+}
+
+.input::placeholder {
+  color: rgba(255, 255, 255, 0.68);
 }
 
 .action-row {
@@ -486,5 +490,7 @@ body {
 }
 
 .status-bar.error {
-  color: #fca5a5;
+  color: #ffffff;
+  border-top-color: #fca5a5;
+  background: rgba(185, 28, 28, 0.55);
 }

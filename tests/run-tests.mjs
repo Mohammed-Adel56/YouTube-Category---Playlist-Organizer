@@ -64,12 +64,20 @@ test("manifest.json is valid MV3 without OAuth permissions and all referenced fi
   }
 });
 
-test("palette constants include the requested hex colors", () => {
+test("palette constants include the requested light and dark hex colors", () => {
   assert.equal(THEME_COLORS.cream, "#FFEFC4");
   assert.equal(THEME_COLORS.sky, "#97D7FF");
   assert.equal(THEME_COLORS.cerulean, "#4D8DBA");
   assert.equal(THEME_COLORS.ocean, "#086288");
-  assert.deepEqual(CATEGORY_COLORS.slice(0, 4), [
+  assert.equal(THEME_COLORS.darkCyan, "#60C1E5");
+  assert.equal(THEME_COLORS.darkAqua, "#A0E0EF");
+  assert.equal(THEME_COLORS.darkCobalt, "#005A9C");
+  assert.equal(THEME_COLORS.darkNavy, "#1B365D");
+  assert.deepEqual(CATEGORY_COLORS, [
+    "#60C1E5",
+    "#A0E0EF",
+    "#005A9C",
+    "#1B365D",
     "#086288",
     "#4D8DBA",
     "#97D7FF",

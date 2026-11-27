@@ -205,7 +205,11 @@ body {
 
 .input:focus,
 .select:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-mid);
+}
+
+.input::placeholder {
+  color: rgba(255, 255, 255, 0.68);
 }
 
 .btn {
@@ -258,16 +262,9 @@ body {
 }
 
 .btn-danger {
-  background: rgba(239, 68, 68, 0.16);
-  color: #fca5a5;
-  border: 1px solid rgba(239, 68, 68, 0.35);
-}
-
-@media (prefers-color-scheme: light) {
-  .btn-danger {
-    color: #b91c1c;
-    background: rgba(239, 68, 68, 0.1);
-  }
+  background: rgba(185, 28, 28, 0.72);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
 }
 
 .banner {
@@ -276,11 +273,13 @@ body {
   background: var(--bg-panel);
   border: 1px solid var(--border);
   font-size: 13px;
+  color: #ffffff;
 }
 
 .banner.error {
   border-color: #fca5a5;
-  color: #fca5a5;
+  background: rgba(185, 28, 28, 0.55);
+  color: #ffffff;
 }
 
 .banner.success {
