@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Settings &amp; YouTube OAuth Setup — YT Categories</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header class="header">
+        <div class="brand">
+          <img src="../../icons/icon48.png" alt="" />
+          <div>
+            <h1>Settings &amp; YouTube Account Sync</h1>
+            <p>Connect YouTube Data API v3 to sync playlists and customize extension behavior.</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-soft" id="btn-open-manager">📂 Open Library Manager</button>
+      </header>
+
+      <div id="status-banner" class="banner" hidden></div>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>1. YouTube Account Connection (YouTube Data API v3)</h2>
+          <span class="status-pill" id="conn-pill">Not Connected</span>
+        </div>
+
+        <div id="connected-box" class="connected-box" hidden>
+          <img id="ch-avatar" src="" alt="" />
+          <div style="flex:1;">
+            <div id="ch-name" style="font-weight:700;font-size:15px;"></div>
+            <div id="ch-meta" style="font-size:12px;color:var(--fg-muted);"></div>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-sync-now">🔄 Sync Playlists Now</button>
+          <button type="button" class="btn btn-danger" id="btn-disconnect">Disconnect</button>
+        </div>
+
+        <div class="guide-box">
+          <strong>Quick Google Cloud OAuth Setup (One-time):</strong>
+          <ol>
+            <li>
+              Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noreferrer">Google Cloud Console</a>,
+              create/select a project, and enable <strong>YouTube Data API v3</strong>.
+            </li>
+            <li>
+              In <strong>Google Auth Platform / OAuth Consent Screen</strong>, choose <strong>External</strong> and add your Google email under <strong>Test users</strong> (while in Testing mode).
+            </li>
+            <li>
+              Go to <strong>Credentials → Create Credentials → OAuth client ID</strong>, select <strong>Web application</strong>, and add this exact Redirect URI:
+              <div class="copy-row">
+                <code id="redirect-uri-code">Loading...</code>
+                <button type="button" class="btn btn-soft btn-sm" id="copy-redirect-btn">Copy URI</button>
+              </div>
+            </li>
+            <li>Paste your Client ID below and click <strong>Save &amp; Connect YouTube</strong>.</li>
+          </ol>
+          <div class="note">
+            Alternative: If you prefer native Chrome Extension OAuth via <code>manifest.json</code>, use Extension ID:
+            <code id="ext-id-code"></code>
+          </div>
+        </div>
+
+        <form id="oauth-form" class="form-grid">
+          <label class="field">
+            <span>Google OAuth Client ID</span>
+            <input type="text" id="input-client-id" class="input" placeholder="1234567890-xxxxx.apps.googleusercontent.com" />
+          </label>
+          <label class="field">
+            <span>Client Secret (Optional — enables offline refresh tokens via PKCE)</span>
+            <input type="password" id="input-client-secret" class="input" placeholder="Leave blank for standard token flow" />
+          </label>
+          <div class="form-actions">
+            <button type="button" class="btn btn-soft" id="btn-save-config">Save Credentials</button>
+            <button type="submit" class="btn btn-primary" id="btn-connect">Save &amp; Connect YouTube</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>2. YouTube Page Buttons &amp; Sync Behavior</h2>
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <div>
+              <strong>Watch Page "+ Category" Button</strong>
+              <div class="sub">Show the "+ Category" pill button next to Like/Share/Save under YouTube videos and Shorts.</div>
+            </div>
+            <input type="checkbox" id="opt-watch-btn" />
+          </label>
+          <label class="toggle-row">
+            <div>
+              <strong>Video Card Hover Button</strong>
+              <div class="sub">Show quick-add "+ Category" button on video thumbnails across Home, Search, and Sidebar.</div>
+            </div>
+            <input type="checkbox" id="opt-card-btn" />
+          </label>
+          <label class="toggle-row">
+            <div>
+              <strong>Auto-Sync Saves to YouTube</strong>
+              <div class="sub">Automatically create linked YouTube playlists and add/remove videos when signed in.</div>
+            </div>
+            <input type="checkbox" id="opt-auto-sync" />
+          </label>
+          <label class="toggle-row">
+            <div>
+              <strong>Default New Playlist Privacy</strong>
+              <div class="sub">Default visibility for newly created playlists.</div>
+            </div>
+            <select id="opt-privacy" class="select">
+              <option value="private">🔒 Private</option>
+              <option value="unlisted">🔗 Unlisted</option>
+              <option value="public">🌐 Public</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>3. Backup &amp; Restore</h2>
+        <p class="sub">Export your categories, playlists, and video links to JSON (never exports OAuth secrets/tokens).</p>
+        <div style="display:flex;gap:10px;margin-top:10px;">
+          <button type="button" class="btn btn-soft" id="opt-export">⬇️ Export JSON Backup</button>
+          <label class="btn btn-soft" style="cursor:pointer;">
+            ⬆️ Import JSON Backup
+            <input type="file" id="opt-import" accept="application/json" hidden />
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

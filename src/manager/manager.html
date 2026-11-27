@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Library Manager — YT Categories &amp; Playlists</title>
+    <link rel="stylesheet" href="manager.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="brand">
+          <img src="../../icons/icon48.png" alt="" />
+          <div>
+            <h1>YT Categories</h1>
+            <p id="mgr-account-sub">Local Library</p>
+          </div>
+        </div>
+
+        <div class="sidebar-section-hdr">
+          <span>Categories</span>
+          <button type="button" class="btn btn-primary btn-xs" id="btn-add-cat">+ New</button>
+        </div>
+
+        <div class="cat-list" id="sidebar-cats"></div>
+
+        <div class="sidebar-footer">
+          <button type="button" class="btn btn-soft btn-full" id="btn-open-options">⚙️ YouTube Setup &amp; Settings</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="toolbar">
+          <input
+            type="search"
+            id="mgr-search"
+            class="input search"
+            placeholder="Search playlists, categories, or video titles..."
+          />
+          <div class="toolbar-actions">
+            <button type="button" class="btn btn-primary" id="btn-new-pl">+ New Playlist</button>
+            <button type="button" class="btn btn-soft" id="btn-sync-yt">🔄 Sync YouTube</button>
+            <button type="button" class="btn btn-soft" id="btn-export">⬇️ Export JSON</button>
+            <label class="btn btn-soft" style="cursor:pointer;">
+              ⬆️ Import JSON
+              <input type="file" id="import-file" accept="application/json" hidden />
+            </label>
+          </div>
+        </header>
+
+        <div id="banner-msg" class="banner" hidden></div>
+
+        <section id="modal-slot" class="inline-panel" hidden></section>
+
+        <div class="workspace">
+          <section class="playlists-pane">
+            <div class="pane-title" id="playlists-pane-title">All Playlists</div>
+            <div id="playlists-grid" class="playlists-grid"></div>
+          </section>
+
+          <section class="detail-pane" id="detail-pane">
+            <div class="empty-detail">Select a playlist to view and manage its videos.</div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="manager.js"></script>
+  </body>
+</html>
