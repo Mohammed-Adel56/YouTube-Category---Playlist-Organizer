@@ -1,29 +1,29 @@
 :root {
   color-scheme: dark light;
-  --bg: #0c0e12;
-  --bg-panel: #151821;
-  --bg-soft: #1d2230;
-  --bg-hover: #262c3d;
-  --fg: #f4f4f5;
-  --fg-muted: #9ca3af;
-  --border: #2a3040;
-  --accent: #ef4444;
-  --accent-soft: rgba(239, 68, 68, 0.15);
-  --success: #10b981;
+  --bg: #042230;
+  --bg-panel: #063145;
+  --bg-soft: #08445f;
+  --bg-hover: #0b5678;
+  --fg: #ffefc4;
+  --fg-muted: #97d7ff;
+  --border: rgba(151, 215, 255, 0.24);
+  --accent: #4d8dba;
+  --accent-soft: rgba(151, 215, 255, 0.16);
+  --btn-fg: #ffefc4;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #f1f5f9;
+    --bg: #fff9ea;
     --bg-panel: #ffffff;
-    --bg-soft: #f8fafc;
-    --bg-hover: #e2e8f0;
-    --fg: #0f172a;
-    --fg-muted: #64748b;
-    --border: #e2e8f0;
-    --accent: #ef4444;
-    --accent-soft: rgba(239, 68, 68, 0.1);
-    --success: #059669;
+    --bg-soft: #ffefc4;
+    --bg-hover: rgba(151, 215, 255, 0.35);
+    --fg: #086288;
+    --fg-muted: #4d8dba;
+    --border: rgba(77, 141, 186, 0.32);
+    --accent: #086288;
+    --accent-soft: rgba(151, 215, 255, 0.32);
+    --btn-fg: #ffefc4;
   }
 }
 
@@ -113,12 +113,12 @@ body {
 }
 
 .cat-item:hover {
-  background: var(--bg-soft);
+  background: var(--bg-hover);
 }
 
 .cat-item.active {
   background: var(--accent-soft);
-  border-color: rgba(239, 68, 68, 0.35);
+  border-color: var(--accent);
   font-weight: 600;
 }
 
@@ -127,6 +127,7 @@ body {
   height: 9px;
   border-radius: 50%;
   flex-shrink: 0;
+  border: 1px solid var(--border);
 }
 
 .cat-name {
@@ -139,7 +140,7 @@ body {
 .cat-actions {
   display: flex;
   gap: 4px;
-  opacity: 0.7;
+  opacity: 0.75;
 }
 
 .cat-item:hover .cat-actions {
@@ -237,7 +238,11 @@ body {
 
 .btn-primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--btn-fg);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.08);
 }
 
 .btn-soft {
@@ -252,8 +257,15 @@ body {
 
 .btn-danger {
   background: rgba(239, 68, 68, 0.16);
-  color: #f87171;
+  color: #fca5a5;
   border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+@media (prefers-color-scheme: light) {
+  .btn-danger {
+    color: #b91c1c;
+    background: rgba(239, 68, 68, 0.1);
+  }
 }
 
 .banner {
@@ -265,13 +277,12 @@ body {
 }
 
 .banner.error {
-  border-color: rgba(239, 68, 68, 0.5);
+  border-color: #fca5a5;
   color: #fca5a5;
 }
 
 .banner.success {
-  border-color: rgba(16, 185, 129, 0.5);
-  color: #6ee7b7;
+  border-color: var(--fg-muted);
 }
 
 .inline-panel {

@@ -1,4 +1,4 @@
-/* Scoped styles for YouTube page injected buttons (using px units because YouTube sets html font-size: 10px) */
+/* Scoped styles for YouTube page injected buttons (#FFEFC4, #97D7FF, #4D8DBA, #086288) */
 
 .ytcat-watch-btn {
   display: inline-flex;
@@ -7,23 +7,24 @@
   height: 36px;
   padding: 0 14px;
   margin-left: 8px;
-  border: none;
+  border: 1px solid rgba(77, 141, 186, 0.38);
   border-radius: 18px;
-  background: rgba(0, 0, 0, 0.05);
-  color: #0f0f0f;
+  background: rgba(151, 215, 255, 0.25);
+  color: #086288;
   font-family: "Roboto", "Arial", sans-serif;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 36px;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background-color 0.15s ease, transform 0.1s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.1s ease, color 0.15s ease, border-color 0.15s ease;
   vertical-align: middle;
 }
 
 .ytcat-watch-btn:hover {
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(151, 215, 255, 0.45);
+  border-color: #4D8DBA;
 }
 
 .ytcat-watch-btn:active {
@@ -31,34 +32,40 @@
 }
 
 .ytcat-watch-btn.ytcat-is-saved {
-  background: rgba(239, 68, 68, 0.14);
-  color: #dc2626;
+  background: #086288;
+  border-color: #4D8DBA;
+  color: #FFEFC4;
 }
 
 .ytcat-watch-btn.ytcat-is-saved:hover {
-  background: rgba(239, 68, 68, 0.22);
+  background: #4D8DBA;
+  color: #ffffff;
 }
 
 html[dark] .ytcat-watch-btn,
 [dark] .ytcat-watch-btn {
-  background: rgba(255, 255, 255, 0.1);
-  color: #f1f1f1;
+  background: rgba(8, 98, 136, 0.35);
+  border-color: rgba(151, 215, 255, 0.35);
+  color: #FFEFC4;
 }
 
 html[dark] .ytcat-watch-btn:hover,
 [dark] .ytcat-watch-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(77, 141, 186, 0.45);
+  border-color: #97D7FF;
 }
 
 html[dark] .ytcat-watch-btn.ytcat-is-saved,
 [dark] .ytcat-watch-btn.ytcat-is-saved {
-  background: rgba(239, 68, 68, 0.24);
-  color: #fca5a5;
+  background: #086288;
+  border-color: #97D7FF;
+  color: #FFEFC4;
 }
 
 html[dark] .ytcat-watch-btn.ytcat-is-saved:hover,
 [dark] .ytcat-watch-btn.ytcat-is-saved:hover {
-  background: rgba(239, 68, 68, 0.34);
+  background: #4D8DBA;
+  color: #ffffff;
 }
 
 .ytcat-watch-btn svg {
@@ -75,14 +82,14 @@ html[dark] .ytcat-watch-btn.ytcat-is-saved:hover,
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: #ef4444;
-  color: #ffffff;
+  background: #FFEFC4;
+  color: #086288;
   font-size: 11px;
   font-weight: 700;
   line-height: 18px;
 }
 
-/* Thumbnail card quick-add icon button (always visible at top-left, expands label on hover) */
+/* Thumbnail card quick-add icon button */
 .ytcat-thumb-anchor {
   position: relative !important;
 }
@@ -98,27 +105,27 @@ html[dark] .ytcat-watch-btn.ytcat-is-saved:hover,
   height: 30px;
   min-width: 30px;
   padding: 0 7px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(151, 215, 255, 0.55);
   border-radius: 8px;
-  background: rgba(18, 18, 22, 0.88);
+  background: rgba(8, 98, 136, 0.92);
   backdrop-filter: blur(6px);
-  color: #ffffff;
+  color: #FFEFC4;
   font-family: "Roboto", "Arial", sans-serif;
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
   opacity: 0.94;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, padding 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
   pointer-events: auto;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 2px 10px rgba(8, 98, 136, 0.45);
 }
 
 .ytcat-card-btn svg {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-  color: #f87171;
+  color: #FFEFC4;
 }
 
 .ytcat-card-btn .ytcat-card-label {
@@ -139,53 +146,27 @@ ytm-shorts-lockup-view-model:hover .ytcat-card-btn .ytcat-card-label,
 .ytcat-card-btn:hover .ytcat-card-label,
 .ytcat-card-btn:focus-visible .ytcat-card-label,
 .ytcat-card-btn.ytcat-is-saved .ytcat-card-label {
-  max-width: 110px;
+  max-width: 115px;
   opacity: 1;
   margin-left: 5px;
 }
 
 .ytcat-card-btn:hover {
-  background: #dc2626;
-  border-color: rgba(255, 255, 255, 0.5);
+  background: #4D8DBA;
+  border-color: #97D7FF;
+  color: #ffffff;
   transform: scale(1.03);
 }
 
-.ytcat-card-btn:hover svg,
-.ytcat-card-btn.ytcat-is-saved svg {
+.ytcat-card-btn:hover svg {
   color: #ffffff;
 }
 
 .ytcat-card-btn.ytcat-is-saved {
-  background: rgba(220, 38, 38, 0.94);
-  border-color: rgba(255, 255, 255, 0.4);
+  background: #086288;
+  border-color: #FFEFC4;
+  color: #FFEFC4;
   opacity: 1;
-}
-
-/* Floating watch fallback pill (only shown when inline #actions bar isn't mounted yet) */
-.ytcat-floating-watch-btn {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  z-index: 2147483000;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 16px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 20px;
-  background: #dc2626;
-  color: #ffffff;
-  font-family: "Roboto", "Arial", sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38);
-}
-
-.ytcat-floating-watch-btn svg {
-  width: 18px;
-  height: 18px;
 }
 
 /* Shorts action bar button */
@@ -214,20 +195,56 @@ ytm-shorts-lockup-view-model:hover .ytcat-card-btn .ytcat-card-label,
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.06);
+  background: rgba(77, 141, 186, 0.24);
+  border: 1px solid rgba(151, 215, 255, 0.4);
+  color: #086288;
   transition: background-color 0.15s ease;
 }
 
 html[dark] .ytcat-shorts-circle {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(8, 98, 136, 0.45);
+  color: #FFEFC4;
 }
 
 .ytcat-shorts-btn.ytcat-is-saved .ytcat-shorts-circle {
-  background: rgba(239, 68, 68, 0.85);
-  color: #ffffff;
+  background: #086288;
+  border-color: #FFEFC4;
+  color: #FFEFC4;
 }
 
 .ytcat-shorts-circle svg {
   width: 22px;
   height: 22px;
+}
+
+/* Floating watch fallback pill */
+.ytcat-floating-watch-btn {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483000;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid #97D7FF;
+  border-radius: 20px;
+  background: #086288;
+  color: #FFEFC4;
+  font-family: "Roboto", "Arial", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(8, 98, 136, 0.45);
+}
+
+.ytcat-floating-watch-btn:hover {
+  background: #4D8DBA;
+  color: #ffffff;
+}
+
+.ytcat-floating-watch-btn svg {
+  width: 18px;
+  height: 18px;
 }

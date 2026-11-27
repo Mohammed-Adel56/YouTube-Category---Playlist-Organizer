@@ -5,6 +5,12 @@ import {
   buildPlayUrl,
   extractVideoId
 } from "../shared/constants.js";
+import {
+  downloadJsonFile,
+  escapeHtml,
+  readJsonFile,
+  sendMsg
+} from "../shared/ui-helpers.js";
 
 let appState = null;
 let selectedCategoryId = "all";
@@ -13,11 +19,10 @@ let searchQuery = "";
 let formState = null; // null | { mode: "new-cat" | "edit-cat" | "new-pl", categoryId?: string }
 
 const el = {
-  accountSub: document.getElementById("mgr-account-sub"),
+  librarySub: document.getElementById("mgr-library-sub"),
   sidebarCats: document.getElementById("sidebar-cats"),
   btnAddCat: document.getElementById("btn-add-cat"),
   btnNewPl: document.getElementById("btn-new-pl"),
-  btnSyncYt: document.getElementById("btn-sync-yt"),
   btnExport: document.getElementById("btn-export"),
   importFile: document.getElementById("import-file"),
   btnOpenOptions: document.getElementById("btn-open-options"),
@@ -29,26 +34,6 @@ const el = {
   detailPane: document.getElementById("detail-pane")
 };
 
-function sendMsg(type, payload = {}) {
-  return new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type, payload }, (res) => {
-      if (chrome.runtime.lastError) {
-        resolve({ ok: false, error: chrome.runtime.lastError.message });
-        return;
-      }
-      resolve(res || { ok: false, error: "No response" });
-    });
-  });
-}
-
-function escapeHtml(str) {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 function showBanner(text, kind = "success") {
   el.banner.hidden = false;
   el.banner.textContent = text;
@@ -56,13 +41,9 @@ function showBanner(text, kind = "success") {
 }
 
 function renderSidebar() {
-  const auth = appState?.authSummary;
-  el.accountSub.textContent = auth?.isConnected
-    ? `● ${auth.channel?.title || "YouTube Connected"}`
-    : "Local Mode (Setup in Settings)";
-
   const categories = appState?.categories || [];
   const playlists = appState?.playlists || [];
+  el.librarySub.textContent = `${categories.length} categories • ${playlists.length} playlists`;
 
   const allBtn = `
     <button type="button" class="cat-item ${selectedCategoryId === "all" ? "active" : ""}" data-select-cat="all">
@@ -129,10 +110,7 @@ function renderSidebar() {
         categoryId: cat.id,
         options: { deletePlaylists: false }
       });
-      if (!res.ok) {
-        showBanner(res.error, "error");
-        return;
-      }
+      if (!res.ok) return showBanner(res.error, "error");
       appState = res.state;
       if (selectedCategoryId === cat.id) selectedCategoryId = "all";
       renderAll();
@@ -194,10 +172,7 @@ function renderInlinePanel() {
             patch: { name, color: curColor, icon: curIcon }
           })
         : await sendMsg(MSG.CREATE_CATEGORY, { name, color: curColor, icon: curIcon });
-      if (!res.ok) {
-        showBanner(res.error, "error");
-        return;
-      }
+      if (!res.ok) return showBanner(res.error, "error");
       appState = res.state;
       formState = null;
       renderAll();
@@ -208,15 +183,10 @@ function renderInlinePanel() {
     el.modalSlot.innerHTML = `
       <form id="mgr-pl-form" style="display:flex;flex-direction:column;gap:10px;">
         <strong>Create New Playlist</strong>
-        <div style="display:grid;grid-template-columns:1.4fr 1fr 130px;gap:8px;">
+        <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:8px;">
           <input class="input" id="mgr-pl-title" placeholder="Playlist title" required />
           <select class="select" id="mgr-pl-cat">
             ${categories.map((c) => `<option value="${escapeHtml(c.id)}" ${selectedCategoryId === c.id ? "selected" : ""}>${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`).join("")}
-          </select>
-          <select class="select" id="mgr-pl-privacy">
-            <option value="private">🔒 Private</option>
-            <option value="unlisted">🔗 Unlisted</option>
-            <option value="public">🌐 Public</option>
           </select>
         </div>
         <input class="input" id="mgr-pl-desc" placeholder="Optional description" />
@@ -234,18 +204,14 @@ function renderInlinePanel() {
       e.preventDefault();
       const title = el.modalSlot.querySelector("#mgr-pl-title").value.trim();
       const categoryId = el.modalSlot.querySelector("#mgr-pl-cat").value;
-      const privacyStatus = el.modalSlot.querySelector("#mgr-pl-privacy").value;
       const description = el.modalSlot.querySelector("#mgr-pl-desc").value.trim();
-      const res = await sendMsg(MSG.CREATE_PLAYLIST, { title, categoryId, privacyStatus, description });
-      if (!res.ok) {
-        showBanner(res.error, "error");
-        return;
-      }
+      const res = await sendMsg(MSG.CREATE_PLAYLIST, { title, categoryId, description });
+      if (!res.ok) return showBanner(res.error, "error");
       appState = res.state;
       selectedPlaylistId = res.result.id;
       formState = null;
       renderAll();
-      showBanner(`Created playlist "${title}"${res.syncedToYouTube ? " (Synced to YouTube)" : ""}`);
+      showBanner(`Created playlist "${title}"`);
     });
   }
 }
@@ -286,22 +252,13 @@ function renderPlaylists() {
             ${cover}
             <div class="pl-meta">
               <div class="pl-name">${escapeHtml(pl.title)}</div>
-              <div class="pl-sub">
-                ${pl.videoIds.length} video${pl.videoIds.length === 1 ? "" : "s"} •
-                ${escapeHtml(pl.privacyStatus || "private")}
-                ${pl.youtubePlaylistId ? " • YouTube Synced" : " • Local"}
-              </div>
+              <div class="pl-sub">${pl.videoIds.length} video${pl.videoIds.length === 1 ? "" : "s"}</div>
             </div>
           </div>
           <div class="pl-card-controls">
             <select class="select" style="height:28px;font-size:12px;" data-move-pl="${escapeHtml(pl.id)}" title="Move to category">
               ${categories.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === pl.categoryId ? "selected" : ""}>${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`).join("")}
             </select>
-            ${
-              !pl.youtubePlaylistId && appState?.authSummary?.isConnected
-                ? `<button type="button" class="btn btn-soft btn-xs" data-push-pl="${escapeHtml(pl.id)}">☁️ Push to YouTube</button>`
-                : ""
-            }
             <button type="button" class="btn btn-danger btn-xs" data-del-pl="${escapeHtml(pl.id)}">Delete</button>
           </div>
         </div>
@@ -324,50 +281,19 @@ function renderPlaylists() {
         playlistId: sel.dataset.movePl,
         patch: { categoryId: sel.value }
       });
-      if (!res.ok) {
-        showBanner(res.error, "error");
-        return;
-      }
+      if (!res.ok) return showBanner(res.error, "error");
       appState = res.state;
       renderAll();
       showBanner("Playlist moved to category.");
     });
   });
 
-  el.playlistsGrid.querySelectorAll("[data-push-pl]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      showBanner("Pushing playlist to YouTube...");
-      const res = await sendMsg(MSG.PUSH_PLAYLIST_TO_YOUTUBE, { playlistId: btn.dataset.pushPl });
-      if (!res.ok) {
-        showBanner(res.error, "error");
-        return;
-      }
-      appState = res.state;
-      renderAll();
-      showBanner(`Playlist pushed to YouTube (${res.result.pushedCount} videos added).`);
-    });
-  });
-
   el.playlistsGrid.querySelectorAll("[data-del-pl]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const pl = (appState?.playlists || []).find((p) => p.id === btn.dataset.delPl);
-      if (!pl) return;
-      let alsoDeleteOnYouTube = false;
-      if (pl.youtubePlaylistId && appState?.authSummary?.isConnected) {
-        alsoDeleteOnYouTube = confirm(
-          `Also delete "${pl.title}" from your YouTube account? Click Cancel to keep it on YouTube and only remove it from this organizer.`
-        );
-      } else if (!confirm(`Delete playlist "${pl.title}"?`)) {
-        return;
-      }
-      const res = await sendMsg(MSG.DELETE_PLAYLIST, {
-        playlistId: pl.id,
-        alsoDeleteOnYouTube
-      });
-      if (!res.ok) {
-        showBanner(res.error, "error");
-        return;
-      }
+      if (!pl || !confirm(`Delete playlist "${pl.title}"?`)) return;
+      const res = await sendMsg(MSG.DELETE_PLAYLIST, { playlistId: pl.id });
+      if (!res.ok) return showBanner(res.error, "error");
       appState = res.state;
       if (selectedPlaylistId === pl.id) selectedPlaylistId = null;
       renderAll();
@@ -392,9 +318,9 @@ function renderDetail() {
       <div>
         <div style="font-size:12px;color:var(--fg-muted);">${escapeHtml(cat?.icon || "📁")} ${escapeHtml(cat?.name || "Library")}</div>
         <h2 style="margin:4px 0 2px;font-size:18px;">${escapeHtml(pl.title)}</h2>
-        <div style="font-size:12px;color:var(--fg-muted);">${pl.videoIds.length} videos • ${escapeHtml(pl.privacyStatus)}</div>
+        <div style="font-size:12px;color:var(--fg-muted);">${pl.videoIds.length} video${pl.videoIds.length === 1 ? "" : "s"}</div>
       </div>
-      <div style="display:flex;gap:8px;">
+      <div>
         ${
           playUrl
             ? `<button type="button" class="btn btn-primary btn-sm" id="detail-play-all">▶ Play on YouTube</button>`
@@ -446,10 +372,7 @@ function renderDetail() {
     e.preventDefault();
     const raw = el.detailPane.querySelector("#detail-url-input").value.trim();
     const videoId = extractVideoId(raw);
-    if (!videoId) {
-      showBanner("Invalid YouTube video URL.", "error");
-      return;
-    }
+    if (!videoId) return showBanner("Invalid YouTube video URL.", "error");
     const res = await sendMsg(MSG.TOGGLE_VIDEO_PLAYLIST, {
       playlistId: pl.id,
       video: {
@@ -459,10 +382,7 @@ function renderDetail() {
         thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`
       }
     });
-    if (!res.ok) {
-      showBanner(res.error, "error");
-      return;
-    }
+    if (!res.ok) return showBanner(res.error, "error");
     appState = res.state;
     renderAll();
     showBanner("Video added to playlist.");
@@ -478,10 +398,7 @@ function renderDetail() {
         playlistId: pl.id,
         videoId: btn.dataset.rmVid
       });
-      if (!res.ok) {
-        showBanner(res.error, "error");
-        return;
-      }
+      if (!res.ok) return showBanner(res.error, "error");
       appState = res.state;
       renderAll();
       showBanner("Video removed from playlist.");
@@ -513,37 +430,10 @@ el.search.addEventListener("input", (e) => {
   renderPlaylists();
 });
 
-el.btnSyncYt.addEventListener("click", async () => {
-  if (!appState?.authSummary?.hasClientId) {
-    sendMsg(MSG.OPEN_OPTIONS);
-    return;
-  }
-  showBanner("Syncing playlists from YouTube...");
-  const res = appState.authSummary.isConnected
-    ? await sendMsg(MSG.SYNC_YOUTUBE, { interactive: true })
-    : await sendMsg(MSG.AUTH_CONNECT, { syncAfterConnect: true });
-  if (!res.ok) {
-    showBanner(res.error || "Sync failed.", "error");
-    return;
-  }
-  appState = res.state;
-  renderAll();
-  showBanner("YouTube sync complete!");
-});
-
 el.btnExport.addEventListener("click", async () => {
   const res = await sendMsg(MSG.EXPORT_LIBRARY);
-  if (!res.ok) {
-    showBanner(res.error, "error");
-    return;
-  }
-  const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `yt-categories-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  if (!res.ok) return showBanner(res.error, "error");
+  downloadJsonFile(`yt-categories-backup-${new Date().toISOString().slice(0, 10)}.json`, res.data);
   showBanner("Exported JSON backup.");
 });
 
@@ -551,13 +441,9 @@ el.importFile.addEventListener("change", async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
   try {
-    const text = await file.text();
-    const parsed = JSON.parse(text);
+    const parsed = await readJsonFile(file);
     const res = await sendMsg(MSG.IMPORT_LIBRARY, { data: parsed, merge: true });
-    if (!res.ok) {
-      showBanner(res.error, "error");
-      return;
-    }
+    if (!res.ok) return showBanner(res.error, "error");
     appState = res.state;
     renderAll();
     showBanner(`Imported ${res.result.categoriesCount} categories and ${res.result.playlistsCount} playlists.`);

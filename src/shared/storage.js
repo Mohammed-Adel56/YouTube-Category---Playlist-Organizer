@@ -1,12 +1,10 @@
 /**
- * Serialized state storage and CRUD operations for categories, playlists,
- * saved videos, auth metadata, and extension settings.
+ * Serialized local storage repository for Categories, Playlists, Videos, and Settings.
  */
 
 import {
   CATEGORY_COLORS,
   CATEGORY_ICONS,
-  PRIVACY_OPTIONS,
   SCHEMA_VERSION,
   STORAGE_KEY,
   createDefaultState,
@@ -53,8 +51,10 @@ export function createStore(adapter = createChromeStorageAdapter()) {
       categories: Array.isArray(raw.categories) ? raw.categories : base.categories,
       playlists: Array.isArray(raw.playlists) ? raw.playlists : base.playlists,
       videos: raw.videos && typeof raw.videos === "object" ? raw.videos : {},
-      auth: { ...base.auth, ...(raw.auth || {}) },
-      settings: { ...base.settings, ...(raw.settings || {}) }
+      settings: {
+        showWatchButton: raw.settings?.showWatchButton !== false,
+        showCardButton: raw.settings?.showCardButton !== false
+      }
     };
   }
 
@@ -94,7 +94,9 @@ export function createStore(adapter = createChromeStorageAdapter()) {
       const category = {
         id: generateId("cat"),
         name: cleanName,
-        color: CATEGORY_COLORS.includes(color) ? color : CATEGORY_COLORS[state.categories.length % CATEGORY_COLORS.length],
+        color: CATEGORY_COLORS.includes(color)
+          ? color
+          : CATEGORY_COLORS[state.categories.length % CATEGORY_COLORS.length],
         icon: icon || CATEGORY_ICONS[state.categories.length % CATEGORY_ICONS.length],
         createdAt: now,
         order: state.categories.length
@@ -106,13 +108,10 @@ export function createStore(adapter = createChromeStorageAdapter()) {
         playlist = {
           id: generateId("pl"),
           categoryId: category.id,
-          title: (defaultPlaylistTitle || `${cleanName} Playlist`).trim(),
+          title: (defaultPlaylistTitle || cleanName).trim(),
           description: "",
-          privacyStatus: state.settings.defaultPrivacy || "private",
-          youtubePlaylistId: null,
           thumbnailUrl: "",
           videoIds: [],
-          playlistItemMap: {},
           createdAt: now,
           updatedAt: now
         };
@@ -126,9 +125,8 @@ export function createStore(adapter = createChromeStorageAdapter()) {
   async function updateCategory(categoryId, patch = {}) {
     return updateState((state) => {
       const cat = state.categories.find((c) => c.id === categoryId);
-      if (!cat) {
-        throw new Error("Category not found.");
-      }
+      if (!cat) throw new Error("Category not found.");
+
       if (typeof patch.name === "string") {
         const clean = patch.name.trim();
         if (!clean) throw new Error("Category name cannot be empty.");
@@ -154,9 +152,8 @@ export function createStore(adapter = createChromeStorageAdapter()) {
   async function deleteCategory(categoryId, { deletePlaylists = false, reassignToCategoryId = null } = {}) {
     return updateState((state) => {
       const idx = state.categories.findIndex((c) => c.id === categoryId);
-      if (idx === -1) {
-        throw new Error("Category not found.");
-      }
+      if (idx === -1) throw new Error("Category not found.");
+
       state.categories.splice(idx, 1);
 
       if (deletePlaylists) {
@@ -190,7 +187,7 @@ export function createStore(adapter = createChromeStorageAdapter()) {
     });
   }
 
-  async function createPlaylist({ categoryId, title, description = "", privacyStatus, youtubePlaylistId = null } = {}) {
+  async function createPlaylist({ categoryId, title, description = "" } = {}) {
     const cleanTitle = (title || "").trim();
     if (!cleanTitle) {
       throw new Error("Playlist title is required.");
@@ -211,20 +208,14 @@ export function createStore(adapter = createChromeStorageAdapter()) {
         }
         targetCatId = state.categories[0].id;
       }
-      const privacy = PRIVACY_OPTIONS.includes(privacyStatus)
-        ? privacyStatus
-        : state.settings.defaultPrivacy || "private";
       const now = Date.now();
       const playlist = {
         id: generateId("pl"),
         categoryId: targetCatId,
         title: cleanTitle,
         description: (description || "").trim(),
-        privacyStatus: privacy,
-        youtubePlaylistId: youtubePlaylistId || null,
         thumbnailUrl: "",
         videoIds: [],
-        playlistItemMap: {},
         createdAt: now,
         updatedAt: now
       };
@@ -236,9 +227,8 @@ export function createStore(adapter = createChromeStorageAdapter()) {
   async function updatePlaylist(playlistId, patch = {}) {
     return updateState((state) => {
       const pl = state.playlists.find((p) => p.id === playlistId);
-      if (!pl) {
-        throw new Error("Playlist not found.");
-      }
+      if (!pl) throw new Error("Playlist not found.");
+
       if (typeof patch.title === "string") {
         const clean = patch.title.trim();
         if (!clean) throw new Error("Playlist title cannot be empty.");
@@ -253,12 +243,6 @@ export function createStore(adapter = createChromeStorageAdapter()) {
         }
         pl.categoryId = patch.categoryId;
       }
-      if (PRIVACY_OPTIONS.includes(patch.privacyStatus)) {
-        pl.privacyStatus = patch.privacyStatus;
-      }
-      if (patch.youtubePlaylistId !== undefined) {
-        pl.youtubePlaylistId = patch.youtubePlaylistId;
-      }
       if (typeof patch.thumbnailUrl === "string") {
         pl.thumbnailUrl = patch.thumbnailUrl;
       }
@@ -270,21 +254,18 @@ export function createStore(adapter = createChromeStorageAdapter()) {
   async function deletePlaylist(playlistId) {
     return updateState((state) => {
       const idx = state.playlists.findIndex((p) => p.id === playlistId);
-      if (idx === -1) {
-        throw new Error("Playlist not found.");
-      }
+      if (idx === -1) throw new Error("Playlist not found.");
       const [removed] = state.playlists.splice(idx, 1);
       return removed;
     });
   }
 
-  async function addVideoToPlaylist(playlistId, rawVideo, youtubePlaylistItemId = null) {
+  async function addVideoToPlaylist(playlistId, rawVideo) {
     const video = normalizeVideo(rawVideo);
     return updateState((state) => {
       const pl = state.playlists.find((p) => p.id === playlistId);
-      if (!pl) {
-        throw new Error("Playlist not found.");
-      }
+      if (!pl) throw new Error("Playlist not found.");
+
       const existing = state.videos[video.id];
       state.videos[video.id] = {
         ...existing,
@@ -296,10 +277,6 @@ export function createStore(adapter = createChromeStorageAdapter()) {
       if (!pl.videoIds.includes(video.id)) {
         pl.videoIds.push(video.id);
       }
-      if (youtubePlaylistItemId) {
-        pl.playlistItemMap = pl.playlistItemMap || {};
-        pl.playlistItemMap[video.id] = youtubePlaylistItemId;
-      }
       if (!pl.thumbnailUrl) {
         pl.thumbnailUrl = state.videos[video.id].thumbnailUrl;
       }
@@ -308,61 +285,19 @@ export function createStore(adapter = createChromeStorageAdapter()) {
     });
   }
 
-  async function setVideoPlaylistItemId(playlistId, videoId, youtubePlaylistItemId) {
-    return updateState((state) => {
-      const pl = state.playlists.find((p) => p.id === playlistId);
-      if (!pl) return null;
-      pl.playlistItemMap = pl.playlistItemMap || {};
-      if (youtubePlaylistItemId) {
-        pl.playlistItemMap[videoId] = youtubePlaylistItemId;
-      } else {
-        delete pl.playlistItemMap[videoId];
-      }
-      pl.updatedAt = Date.now();
-      return pl;
-    });
-  }
-
   async function removeVideoFromPlaylist(playlistId, videoId) {
     return updateState((state) => {
       const pl = state.playlists.find((p) => p.id === playlistId);
-      if (!pl) {
-        throw new Error("Playlist not found.");
-      }
-      const removedItemId = pl.playlistItemMap?.[videoId] || null;
+      if (!pl) throw new Error("Playlist not found.");
+
       pl.videoIds = pl.videoIds.filter((id) => id !== videoId);
-      if (pl.playlistItemMap) {
-        delete pl.playlistItemMap[videoId];
-      }
       if (pl.videoIds.length > 0 && state.videos[pl.videoIds[0]]) {
         pl.thumbnailUrl = state.videos[pl.videoIds[0]].thumbnailUrl;
       } else if (pl.videoIds.length === 0) {
         pl.thumbnailUrl = "";
       }
       pl.updatedAt = Date.now();
-      return { playlist: pl, removedItemId, videoId };
-    });
-  }
-
-  async function updateAuth(patch = {}) {
-    return updateState((state) => {
-      state.auth = { ...state.auth, ...patch };
-      return state.auth;
-    });
-  }
-
-  async function clearAuth({ keepClientConfig = true } = {}) {
-    return updateState((state) => {
-      const defaults = createDefaultState().auth;
-      state.auth = keepClientConfig
-        ? {
-            ...defaults,
-            clientId: state.auth.clientId || "",
-            clientSecret: state.auth.clientSecret || "",
-            authMode: state.auth.authMode || "auto"
-          }
-        : defaults;
-      return state.auth;
+      return { playlist: pl, videoId };
     });
   }
 
@@ -385,6 +320,19 @@ export function createStore(adapter = createChromeStorageAdapter()) {
     };
   }
 
+  function mergeSafeVideos(targetMap, incomingMap, { overwriteExisting = false } = {}) {
+    if (!incomingMap || typeof incomingMap !== "object") return;
+    for (const [vid, videoObj] of Object.entries(incomingMap)) {
+      if (!videoObj) continue;
+      if (!overwriteExisting && targetMap[vid]) continue;
+      try {
+        targetMap[vid] = normalizeVideo({ ...videoObj, id: vid });
+      } catch {
+        // Skip invalid or unsafe video entries
+      }
+    }
+  }
+
   async function importLibrary(payload, { merge = true } = {}) {
     if (!payload || typeof payload !== "object" || !Array.isArray(payload.categories) || !Array.isArray(payload.playlists)) {
       throw new Error("Invalid backup file format. Expected categories and playlists arrays.");
@@ -394,17 +342,7 @@ export function createStore(adapter = createChromeStorageAdapter()) {
         state.categories = structuredClone(payload.categories);
         state.playlists = structuredClone(payload.playlists);
         state.videos = {};
-        if (payload.videos && typeof payload.videos === "object") {
-          for (const [vid, videoObj] of Object.entries(payload.videos)) {
-            if (videoObj) {
-              try {
-                state.videos[vid] = normalizeVideo({ ...videoObj, id: vid });
-              } catch {
-                // Skip invalid video entries in imported JSON
-              }
-            }
-          }
-        }
+        mergeSafeVideos(state.videos, payload.videos, { overwriteExisting: true });
         if (payload.settings) {
           state.settings = { ...state.settings, ...payload.settings };
         }
@@ -431,22 +369,11 @@ export function createStore(adapter = createChromeStorageAdapter()) {
             for (const vid of pl.videoIds) {
               if (!target.videoIds.includes(vid)) target.videoIds.push(vid);
             }
-            target.playlistItemMap = { ...(pl.playlistItemMap || {}), ...(target.playlistItemMap || {}) };
           }
         }
       }
 
-      if (payload.videos && typeof payload.videos === "object") {
-        for (const [vid, videoObj] of Object.entries(payload.videos)) {
-          if (!state.videos[vid] && videoObj) {
-            try {
-              state.videos[vid] = normalizeVideo({ ...videoObj, id: vid });
-            } catch {
-              // Skip invalid video entries in imported JSON
-            }
-          }
-        }
-      }
+      mergeSafeVideos(state.videos, payload.videos, { overwriteExisting: false });
 
       return { categoriesCount: state.categories.length, playlistsCount: state.playlists.length };
     });
@@ -462,10 +389,7 @@ export function createStore(adapter = createChromeStorageAdapter()) {
     updatePlaylist,
     deletePlaylist,
     addVideoToPlaylist,
-    setVideoPlaylistItemId,
     removeVideoFromPlaylist,
-    updateAuth,
-    clearAuth,
     updateSettings,
     exportLibrary,
     importLibrary

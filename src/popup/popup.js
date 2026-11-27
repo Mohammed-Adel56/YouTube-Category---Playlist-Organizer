@@ -5,6 +5,7 @@ import {
   buildPlayUrl,
   extractVideoId
 } from "../shared/constants.js";
+import { escapeHtml, sendMsg } from "../shared/ui-helpers.js";
 
 let appState = null;
 let selectedCategoryId = "all";
@@ -17,11 +18,10 @@ let activeTabVideo = null;
 let showQuickAssign = false;
 
 const el = {
-  accountStatus: document.getElementById("account-status"),
-  btnSync: document.getElementById("btn-sync"),
+  librarySummary: document.getElementById("library-summary"),
   btnManager: document.getElementById("btn-manager"),
   btnOptions: document.getElementById("btn-options"),
-  btnConnectYt: document.getElementById("btn-connect-yt"),
+  btnOpenMgrInline: document.getElementById("btn-open-mgr-inline"),
   cvSection: document.getElementById("current-video-section"),
   cvThumb: document.getElementById("cv-thumb"),
   cvTitle: document.getElementById("cv-title"),
@@ -36,26 +36,6 @@ const el = {
   statusBar: document.getElementById("status-bar")
 };
 
-function sendMsg(type, payload = {}) {
-  return new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type, payload }, (res) => {
-      if (chrome.runtime.lastError) {
-        resolve({ ok: false, error: chrome.runtime.lastError.message });
-        return;
-      }
-      resolve(res || { ok: false, error: "No response" });
-    });
-  });
-}
-
-function escapeHtml(str) {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 let statusTimer = null;
 function setStatus(text, isError = false) {
   el.statusBar.hidden = false;
@@ -64,7 +44,7 @@ function setStatus(text, isError = false) {
   clearTimeout(statusTimer);
   statusTimer = setTimeout(() => {
     el.statusBar.hidden = true;
-  }, 4000);
+  }, 3500);
 }
 
 async function detectActiveTabVideo() {
@@ -73,7 +53,8 @@ async function detectActiveTabVideo() {
     if (!tab?.url) return;
     const videoId = extractVideoId(tab.url);
     if (!videoId) return;
-    const cleanTitle = (tab.title || "").replace(/\s*-\s*YouTube$/, "").trim() || `YouTube Video (${videoId})`;
+    const cleanTitle =
+      (tab.title || "").replace(/\s*-\s*YouTube$/, "").trim() || `YouTube Video (${videoId})`;
     activeTabVideo = {
       id: videoId,
       title: cleanTitle,
@@ -87,20 +68,10 @@ async function detectActiveTabVideo() {
 }
 
 function renderHeader() {
-  const auth = appState?.authSummary;
-  if (auth?.isConnected) {
-    el.accountStatus.textContent = `● ${auth.channel?.title || "YouTube Connected"}`;
-    el.accountStatus.classList.add("connected");
-    el.btnConnectYt.textContent = "Sync YT";
-  } else if (auth?.hasClientId) {
-    el.accountStatus.textContent = "OAuth Ready — Sign in";
-    el.accountStatus.classList.remove("connected");
-    el.btnConnectYt.textContent = "Sign in to YT";
-  } else {
-    el.accountStatus.textContent = "Local Library (Setup YT in ⚙️)";
-    el.accountStatus.classList.remove("connected");
-    el.btnConnectYt.textContent = "Setup YouTube";
-  }
+  const catCount = appState?.categories?.length || 0;
+  const plCount = appState?.playlists?.length || 0;
+  const vidCount = Object.keys(appState?.videos || {}).length;
+  el.librarySummary.textContent = `${catCount} categories • ${plCount} playlists • ${vidCount} videos`;
 }
 
 function renderActiveVideoCard() {
@@ -123,7 +94,7 @@ function renderActiveVideoCard() {
   const catMap = new Map((appState?.categories || []).map((c) => [c.id, c]));
   const playlists = appState?.playlists || [];
   if (playlists.length === 0) {
-    el.cvQuickAssign.innerHTML = `<div style="font-size:12px;color:var(--fg-muted)">Create a playlist first using "+ Playlist".</div>`;
+    el.cvQuickAssign.innerHTML = `<div style="font-size:12px;color:var(--fg-muted)">Create a playlist first using "+ New Playlist".</div>`;
     return;
   }
 
@@ -148,19 +119,10 @@ function renderActiveVideoCard() {
         playlistId: btn.dataset.cvPl,
         video: activeTabVideo
       });
-      if (!res.ok) {
-        setStatus(res.error || "Failed to save video.", true);
-        return;
-      }
+      if (!res.ok) return setStatus(res.error || "Failed to save video.", true);
       appState = res.state;
       renderAll();
-      setStatus(
-        res.syncWarning
-          ? `Saved locally — ${res.syncWarning}`
-          : res.added
-            ? `Saved video${res.syncedToYouTube ? " & synced to YouTube" : ""}`
-            : "Removed video from playlist"
-      );
+      setStatus(res.added ? "Saved video to playlist." : "Removed video from playlist.");
     });
   });
 }
@@ -219,10 +181,7 @@ function renderCreateDrawer() {
         createDefaultPlaylist,
         defaultPlaylistTitle: name
       });
-      if (!res.ok) {
-        setStatus(res.error, true);
-        return;
-      }
+      if (!res.ok) return setStatus(res.error, true);
       appState = res.state;
       selectedCategoryId = res.result.category.id;
       createMode = null;
@@ -235,21 +194,14 @@ function renderCreateDrawer() {
     el.createDrawer.innerHTML = `
       <form id="popup-pl-form" style="display:flex;flex-direction:column;gap:8px;">
         <input class="input" id="popup-pl-title" placeholder="Playlist title" required />
-        <div style="display:flex;gap:6px;">
-          <select class="select" id="popup-pl-cat" style="flex:1;">
-            ${categories
-              .map(
-                (c) =>
-                  `<option value="${escapeHtml(c.id)}" ${selectedCategoryId === c.id ? "selected" : ""}>${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`
-              )
-              .join("")}
-          </select>
-          <select class="select" id="popup-pl-privacy" style="width:110px;">
-            <option value="private">🔒 Private</option>
-            <option value="unlisted">🔗 Unlisted</option>
-            <option value="public">🌐 Public</option>
-          </select>
-        </div>
+        <select class="select" id="popup-pl-cat">
+          ${categories
+            .map(
+              (c) =>
+                `<option value="${escapeHtml(c.id)}" ${selectedCategoryId === c.id ? "selected" : ""}>${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`
+            )
+            .join("")}
+        </select>
         <div style="display:flex;gap:6px;justify-content:flex-end;">
           <button type="button" class="btn btn-soft btn-sm" id="popup-cancel-create">Cancel</button>
           <button type="submit" class="btn btn-primary btn-sm">Create Playlist</button>
@@ -264,21 +216,13 @@ function renderCreateDrawer() {
       e.preventDefault();
       const title = el.createDrawer.querySelector("#popup-pl-title").value.trim();
       const categoryId = el.createDrawer.querySelector("#popup-pl-cat").value;
-      const privacyStatus = el.createDrawer.querySelector("#popup-pl-privacy").value;
-      const res = await sendMsg(MSG.CREATE_PLAYLIST, { title, categoryId, privacyStatus });
-      if (!res.ok) {
-        setStatus(res.error, true);
-        return;
-      }
+      const res = await sendMsg(MSG.CREATE_PLAYLIST, { title, categoryId });
+      if (!res.ok) return setStatus(res.error, true);
       appState = res.state;
       createMode = null;
       expandedPlaylists.add(res.result.id);
       renderAll();
-      setStatus(
-        res.syncWarning
-          ? `Created locally — ${res.syncWarning}`
-          : `Created playlist "${title}"${res.syncedToYouTube ? " on YouTube" : ""}`
-      );
+      setStatus(`Created playlist "${title}"`);
     });
     el.createDrawer.querySelector("#popup-pl-title").focus();
   }
@@ -328,7 +272,7 @@ function renderPlaylists() {
     el.playlistList.innerHTML = `
       <div class="empty-state">
         No playlists found here.<br />
-        Click <strong>+ Playlist</strong> above or open YouTube and click <strong>+ Category</strong> on any video!
+        Click <strong>+ New Playlist</strong> above or click the extension icon on any YouTube video!
       </div>
     `;
     return;
@@ -342,18 +286,13 @@ function renderPlaylists() {
       const thumbHtml = pl.thumbnailUrl
         ? `<img class="pl-thumb" src="${escapeHtml(pl.thumbnailUrl)}" alt="" />`
         : `<div class="pl-thumb">${escapeHtml(cat?.icon || "🎬")}</div>`;
-      const ytBadge = pl.youtubePlaylistId
-        ? `<span class="badge-yt">YouTube</span>`
-        : appState?.authSummary?.isConnected
-          ? `<button type="button" class="btn btn-soft btn-sm" data-push-pl="${escapeHtml(pl.id)}" style="height:20px;font-size:10px;padding:0 6px;">Push to YT</button>`
-          : "";
 
       let videosHtml = "";
       if (isExpanded) {
-        if (pl.videoIds.length === 0) {
-          videosHtml = `<div class="pl-videos"><div style="font-size:12px;color:var(--fg-muted);padding:4px 2px;">No videos saved in this playlist yet.</div></div>`;
-        } else {
-          videosHtml = `
+        videosHtml =
+          pl.videoIds.length === 0
+            ? `<div class="pl-videos"><div style="font-size:12px;color:var(--fg-muted);padding:4px 2px;">No videos saved in this playlist yet.</div></div>`
+            : `
             <div class="pl-videos">
               ${pl.videoIds
                 .map((vid) => {
@@ -378,7 +317,6 @@ function renderPlaylists() {
                 .join("")}
             </div>
           `;
-        }
       }
 
       return `
@@ -390,7 +328,6 @@ function renderPlaylists() {
               <div class="pl-sub">
                 <span>${escapeHtml(cat?.icon || "📁")} ${escapeHtml(cat?.name || "Library")}</span>
                 <span>• ${pl.videoIds.length} video${pl.videoIds.length === 1 ? "" : "s"}</span>
-                ${ytBadge}
               </div>
             </div>
             <div class="pl-actions">
@@ -424,25 +361,8 @@ function renderPlaylists() {
     });
   });
 
-  el.playlistList.querySelectorAll("[data-push-pl]").forEach((btn) => {
-    btn.addEventListener("click", async (e) => {
-      e.stopPropagation();
-      setStatus("Pushing playlist to YouTube...");
-      const res = await sendMsg(MSG.PUSH_PLAYLIST_TO_YOUTUBE, { playlistId: btn.dataset.pushPl });
-      if (!res.ok) {
-        setStatus(res.error || "Push failed.", true);
-        return;
-      }
-      appState = res.state;
-      renderAll();
-      setStatus(`Synced playlist to YouTube (${res.result.pushedCount} new videos pushed)`);
-    });
-  });
-
   el.playlistList.querySelectorAll("[data-open-video]").forEach((row) => {
-    row.addEventListener("click", () => {
-      chrome.tabs.create({ url: row.dataset.openVideo });
-    });
+    row.addEventListener("click", () => chrome.tabs.create({ url: row.dataset.openVideo }));
   });
 
   el.playlistList.querySelectorAll("[data-remove-vid]").forEach((btn) => {
@@ -451,10 +371,7 @@ function renderPlaylists() {
         playlistId: btn.dataset.fromPl,
         videoId: btn.dataset.removeVid
       });
-      if (!res.ok) {
-        setStatus(res.error, true);
-        return;
-      }
+      if (!res.ok) return setStatus(res.error, true);
       appState = res.state;
       renderAll();
       setStatus("Video removed.");
@@ -491,39 +408,8 @@ el.btnNewPl.addEventListener("click", () => {
 });
 
 el.btnManager.addEventListener("click", () => sendMsg(MSG.OPEN_MANAGER));
+el.btnOpenMgrInline.addEventListener("click", () => sendMsg(MSG.OPEN_MANAGER));
 el.btnOptions.addEventListener("click", () => sendMsg(MSG.OPEN_OPTIONS));
-
-async function handleSyncOrConnect() {
-  const auth = appState?.authSummary;
-  if (!auth?.hasClientId) {
-    sendMsg(MSG.OPEN_OPTIONS);
-    return;
-  }
-  if (!auth?.isConnected) {
-    setStatus("Opening Google sign-in...");
-    const res = await sendMsg(MSG.AUTH_CONNECT, { syncAfterConnect: true });
-    if (!res.ok) {
-      setStatus(res.error || "Sign-in failed.", true);
-      return;
-    }
-    appState = res.state;
-    renderAll();
-    setStatus(`Connected as ${res.result.channel?.title || "YouTube user"}!`);
-    return;
-  }
-  setStatus("Syncing YouTube playlists...");
-  const res = await sendMsg(MSG.SYNC_YOUTUBE, { interactive: true });
-  if (!res.ok) {
-    setStatus(res.error || "Sync failed.", true);
-    return;
-  }
-  appState = res.state;
-  renderAll();
-  setStatus(`Synced ${res.result.totalYouTubePlaylists} YouTube playlists!`);
-}
-
-el.btnSync.addEventListener("click", handleSyncOrConnect);
-el.btnConnectYt.addEventListener("click", handleSyncOrConnect);
 
 chrome.runtime.onMessage.addListener((message) => {
   if (message?.type === MSG.STATE_UPDATED && message.state) {
