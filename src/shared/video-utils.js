@@ -9,18 +9,22 @@ export const THEME_COLORS = {
   cream: "#FFEFC4",
   sky: "#97D7FF",
   cerulean: "#4D8DBA",
-  ocean: "#086288"
+  ocean: "#086288",
+  darkCyan: "#60C1E5",
+  darkAqua: "#A0E0EF",
+  darkCobalt: "#005A9C",
+  darkNavy: "#1B365D"
 };
 
 export const CATEGORY_COLORS = [
+  "#60C1E5",
+  "#A0E0EF",
+  "#005A9C",
+  "#1B365D",
   "#086288",
   "#4D8DBA",
   "#97D7FF",
-  "#FFEFC4",
-  "#10b981",
-  "#f59e0b",
-  "#6366f1",
-  "#ec4899"
+  "#FFEFC4"
 ];
 
 export const CATEGORY_ICONS = [
