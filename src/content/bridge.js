@@ -38,11 +38,15 @@
     "ytd-playlist-video-renderer",
     "yt-lockup-view-model",
     "ytm-shorts-lockup-view-model",
-    "ytd-reel-item-renderer"
+    "ytd-reel-item-renderer",
+    "ytm-video-with-context-renderer",
+    "ytm-compact-video-renderer",
+    "ytm-rich-item-renderer"
   ].join(",");
 
   let currentState = null;
 
+  ns.getApi = () => globalThis.browser ?? globalThis.chrome;
   ns.getState = () => currentState;
   ns.setState = (nextState) => {
     currentState = nextState;
@@ -59,12 +63,22 @@
     return count;
   };
 
-  ns.sendMsg = (type, payload = {}) =>
-    new Promise((resolve) => {
+  ns.sendMsg = (type, payload = {}) => {
+    const api = ns.getApi();
+    if (!api?.runtime?.sendMessage) {
+      return Promise.resolve({ ok: false, error: "Extension runtime unavailable." });
+    }
+    if (globalThis.browser?.runtime?.sendMessage) {
+      return api.runtime.sendMessage({ type, payload }).catch((err) => ({
+        ok: false,
+        error: err?.message || "Extension context invalidated. Reload page."
+      }));
+    }
+    return new Promise((resolve) => {
       try {
-        chrome.runtime.sendMessage({ type, payload }, (res) => {
-          if (chrome.runtime.lastError) {
-            resolve({ ok: false, error: chrome.runtime.lastError.message });
+        api.runtime.sendMessage({ type, payload }, (res) => {
+          if (api.runtime.lastError) {
+            resolve({ ok: false, error: api.runtime.lastError.message });
             return;
           }
           resolve(res || { ok: false, error: "Empty response from extension." });
@@ -76,6 +90,7 @@
         });
       }
     });
+  };
 
   ns.escapeHtml = (str) =>
     String(str || "")

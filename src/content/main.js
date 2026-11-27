@@ -49,7 +49,8 @@
       }
     });
 
-    chrome.runtime.onMessage.addListener((message) => {
+    const api = ns.getApi();
+    api?.runtime?.onMessage?.addListener((message) => {
       if (message?.type === ns.MSG.STATE_UPDATED && message.state) {
         ns.setState(message.state);
         ns.injector.refreshAllInjectedButtons();

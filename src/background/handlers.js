@@ -2,6 +2,7 @@
  * Declarative message router for local Categories, Playlists, Videos, Settings, and Backup.
  */
 
+import { getExtensionApi, openOptionsSafe } from "../shared/browser-api.js";
 import { MSG } from "../shared/constants.js";
 import { broadcastStateUpdate, sanitizeStateForClient } from "./state-presenter.js";
 
@@ -13,7 +14,7 @@ export function createMessageRouter({
   store,
   presentState = sanitizeStateForClient,
   notifyAll = broadcastStateUpdate,
-  chromeApi = globalThis.chrome
+  extApi = getExtensionApi()
 }) {
   async function publishState(extra = {}) {
     const fresh = await store.getState();
@@ -122,12 +123,12 @@ export function createMessageRouter({
     },
 
     async [MSG.OPEN_MANAGER]() {
-      await chromeApi.tabs.create({ url: chromeApi.runtime.getURL("src/manager/manager.html") });
+      await extApi.tabs.create({ url: extApi.runtime.getURL("src/manager/manager.html") });
       return { ok: true };
     },
 
     async [MSG.OPEN_OPTIONS]() {
-      await chromeApi.runtime.openOptionsPage();
+      await openOptionsSafe("src/options/options.html", extApi);
       return { ok: true };
     }
   };

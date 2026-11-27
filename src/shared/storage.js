@@ -2,6 +2,7 @@
  * Serialized local storage repository for Categories, Playlists, Videos, and Settings.
  */
 
+import { getExtensionApi } from "./browser-api.js";
 import {
   CATEGORY_COLORS,
   CATEGORY_ICONS,
@@ -13,17 +14,19 @@ import {
 } from "./constants.js";
 
 /**
- * Creates a Chrome storage adapter backed by chrome.storage.local.
+ * Creates a cross-browser storage adapter backed by browser.storage.local / chrome.storage.local.
  * @returns {{ get: Function, set: Function }}
  */
 export function createChromeStorageAdapter() {
   return {
     async get(key) {
-      const result = await chrome.storage.local.get(key);
+      const api = getExtensionApi();
+      const result = await api.storage.local.get(key);
       return result?.[key] ?? null;
     },
     async set(key, value) {
-      await chrome.storage.local.set({ [key]: value });
+      const api = getExtensionApi();
+      await api.storage.local.set({ [key]: value });
     }
   };
 }

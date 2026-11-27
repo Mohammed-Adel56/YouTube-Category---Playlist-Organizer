@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -13,6 +14,11 @@ import {
   isValidVideoId,
   normalizeVideo
 } from "../src/shared/constants.js";
+import {
+  openOptionsSafe,
+  registerRuntimeMessageListener,
+  sendRuntimeMessage
+} from "../src/shared/browser-api.js";
 import { createStore } from "../src/shared/storage.js";
 import { createMessageRouter } from "../src/background/handlers.js";
 import { sanitizeStateForClient } from "../src/background/state-presenter.js";
@@ -206,4 +212,147 @@ test("background message router handles CRUD, toggle, quick-add, and settings cl
     () => handleMessage({ type: "UNKNOWN_ACTION" }),
     /Unknown message type/
   );
+});
+
+test("cross-browser Safari (browser.*) and Chrome (chrome.*) runtime messaging & options fallback work", async () => {
+  const prevBrowser = globalThis.browser;
+  const prevChrome = globalThis.chrome;
+
+  try {
+    // 1. Simulate Safari's Promise-based globalThis.browser
+    let registeredSafariListener = null;
+    const safariTabsCreated = [];
+    globalThis.browser = {
+      runtime: {
+        getURL: (p) => `safari-web-extension://ext-id/${p}`,
+        sendMessage: async (msg) => registeredSafariListener(msg, {}),
+        onMessage: {
+          addListener: (fn) => {
+            registeredSafariListener = fn;
+          }
+        },
+        openOptionsPage: async () => {
+          throw new Error("Unsupported on iOS Safari");
+        }
+      },
+      tabs: {
+        create: async (opts) => {
+          safariTabsCreated.push(opts);
+        }
+      }
+    };
+
+    registerRuntimeMessageListener(async (msg) => ({ ok: true, echo: msg.type }), globalThis.browser);
+    const safariRes = await sendRuntimeMessage({ type: MSG.GET_STATE }, globalThis.browser);
+    assert.deepEqual(safariRes, { ok: true, echo: MSG.GET_STATE });
+
+    await openOptionsSafe("src/options/options.html", globalThis.browser);
+    assert.equal(safariTabsCreated.length, 1);
+    assert.equal(safariTabsCreated[0].url, "safari-web-extension://ext-id/src/options/options.html");
+
+    // 2. Simulate Chrome's callback-based chrome.runtime (no globalThis.browser)
+    delete globalThis.browser;
+    let registeredChromeListener = null;
+    const mockChrome = {
+      runtime: {
+        lastError: null,
+        sendMessage: (msg, cb) => {
+          const keepOpen = registeredChromeListener(msg, {}, cb);
+          assert.equal(keepOpen, true);
+        },
+        onMessage: {
+          addListener: (fn) => {
+            registeredChromeListener = fn;
+          }
+        }
+      }
+    };
+
+    registerRuntimeMessageListener(async (msg) => ({ ok: true, mode: "chrome", type: msg.type }), mockChrome);
+    const chromeRes = await sendRuntimeMessage({ type: MSG.CREATE_CATEGORY }, mockChrome);
+    assert.deepEqual(chromeRes, { ok: true, mode: "chrome", type: MSG.CREATE_CATEGORY });
+  } finally {
+    if (prevBrowser === undefined) delete globalThis.browser;
+    else globalThis.browser = prevBrowser;
+    if (prevChrome === undefined) delete globalThis.chrome;
+    else globalThis.chrome = prevChrome;
+  }
+});
+
+test("Safari service-worker bundle executes cleanly under browser.* runtime", async () => {
+  const safariManifestPath = path.join(
+    ROOT,
+    "safari/YT Categories/Shared (Extension)/Resources/manifest.json"
+  );
+  const safariSwPath = path.join(
+    ROOT,
+    "safari/YT Categories/Shared (Extension)/Resources/src/background/service-worker.js"
+  );
+
+  assert.ok(fs.existsSync(safariManifestPath), "Safari manifest.json must exist");
+  assert.ok(fs.existsSync(safariSwPath), "Safari bundled service-worker.js must exist");
+
+  const safariManifest = JSON.parse(fs.readFileSync(safariManifestPath, "utf8"));
+  assert.equal("type" in safariManifest.background, false);
+  assert.equal("open_in_tab" in safariManifest.options_ui, false);
+
+  const swCode = fs.readFileSync(safariSwPath, "utf8");
+  assert.equal(/^\s*(import|export)\s/m.test(swCode), false);
+
+  const mem = new Map();
+  let onMessageListener = null;
+  const mockBrowser = {
+    storage: {
+      local: {
+        get: async (k) => (mem.has(k) ? { [k]: structuredClone(mem.get(k)) } : {}),
+        set: async (obj) => {
+          for (const [k, v] of Object.entries(obj)) mem.set(k, structuredClone(v));
+        }
+      }
+    },
+    runtime: {
+      onInstalled: { addListener: () => {} },
+      onMessage: {
+        addListener: (fn) => {
+          onMessageListener = fn;
+        }
+      },
+      sendMessage: async () => {}
+    },
+    tabs: {
+      query: async () => []
+    }
+  };
+
+  const sandbox = {
+    browser: mockBrowser,
+    structuredClone,
+    URL,
+    Date,
+    Math,
+    Promise,
+    Set,
+    Map,
+    Object,
+    Array,
+    Error,
+    Number,
+    String,
+    Boolean,
+    console
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(swCode, sandbox);
+
+  assert.equal(typeof onMessageListener, "function");
+  const stateRes = await onMessageListener({ type: MSG.GET_STATE }, {});
+  assert.equal(stateRes.ok, true);
+  assert.equal(stateRes.state.categories.length, 1);
+
+  const catRes = await onMessageListener(
+    { type: MSG.CREATE_CATEGORY, payload: { name: "Safari Picks" } },
+    {}
+  );
+  assert.equal(catRes.ok, true);
+  assert.equal(catRes.state.categories.some((c) => c.name === "Safari Picks"), true);
 });

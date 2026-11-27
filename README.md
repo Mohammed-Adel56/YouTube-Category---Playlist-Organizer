@@ -53,6 +53,21 @@ src/
 
 ---
 
+## Install in Safari (macOS & iOS via Xcode)
+
+This repository includes cross-browser `browser.*` / `chrome.*` support (`src/shared/browser-api.js`) and a pre-generated Xcode Safari Web Extension project under `safari/YT Categories/`.
+
+1. Open `/Users/mohamedadel/Projects/exension/safari/YT Categories/YT Categories.xcodeproj` in **Xcode**.
+2. Select the **YT Categories (macOS)** (or **iOS**) scheme and click **Run (⌘R)**.
+3. In Safari → **Settings → Extensions**, enable **YT Categories**, and grant access to `youtube.com`.
+4. Whenever you edit files in `src/` or `icons/`, re-sync the Safari Xcode resources with:
+
+```bash
+./scripts/build-safari.sh
+```
+
+---
+
 ## Run Tests
 
 ```bash

@@ -8,8 +8,10 @@ import {
 import {
   downloadJsonFile,
   escapeHtml,
+  openTab,
   readJsonFile,
-  sendMsg
+  sendMsg,
+  subscribeToStateUpdates
 } from "../shared/ui-helpers.js";
 
 let appState = null;
@@ -365,7 +367,7 @@ function renderDetail() {
   `;
 
   el.detailPane.querySelector("#detail-play-all")?.addEventListener("click", () => {
-    if (playUrl) chrome.tabs.create({ url: playUrl });
+    if (playUrl) openTab(playUrl);
   });
 
   el.detailPane.querySelector("#detail-add-url-form")?.addEventListener("submit", async (e) => {
@@ -389,7 +391,7 @@ function renderDetail() {
   });
 
   el.detailPane.querySelectorAll("[data-open-url]").forEach((btn) => {
-    btn.addEventListener("click", () => chrome.tabs.create({ url: btn.dataset.openUrl }));
+    btn.addEventListener("click", () => openTab(btn.dataset.openUrl));
   });
 
   el.detailPane.querySelectorAll("[data-rm-vid]").forEach((btn) => {
@@ -454,11 +456,9 @@ el.importFile.addEventListener("change", async (e) => {
   }
 });
 
-chrome.runtime.onMessage.addListener((message) => {
-  if (message?.type === MSG.STATE_UPDATED && message.state) {
-    appState = message.state;
-    renderAll();
-  }
+subscribeToStateUpdates(MSG.STATE_UPDATED, (nextState) => {
+  appState = nextState;
+  renderAll();
 });
 
 async function init() {

@@ -5,7 +5,13 @@ import {
   buildPlayUrl,
   extractVideoId
 } from "../shared/constants.js";
-import { escapeHtml, sendMsg } from "../shared/ui-helpers.js";
+import {
+  escapeHtml,
+  getActiveTab,
+  openTab,
+  sendMsg,
+  subscribeToStateUpdates
+} from "../shared/ui-helpers.js";
 
 let appState = null;
 let selectedCategoryId = "all";
@@ -49,7 +55,7 @@ function setStatus(text, isError = false) {
 
 async function detectActiveTabVideo() {
   try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const tab = await getActiveTab();
     if (!tab?.url) return;
     const videoId = extractVideoId(tab.url);
     if (!videoId) return;
@@ -357,12 +363,12 @@ function renderPlaylists() {
   el.playlistList.querySelectorAll("[data-play-url]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      chrome.tabs.create({ url: btn.dataset.playUrl });
+      openTab(btn.dataset.playUrl);
     });
   });
 
   el.playlistList.querySelectorAll("[data-open-video]").forEach((row) => {
-    row.addEventListener("click", () => chrome.tabs.create({ url: row.dataset.openVideo }));
+    row.addEventListener("click", () => openTab(row.dataset.openVideo));
   });
 
   el.playlistList.querySelectorAll("[data-remove-vid]").forEach((btn) => {
@@ -411,11 +417,9 @@ el.btnManager.addEventListener("click", () => sendMsg(MSG.OPEN_MANAGER));
 el.btnOpenMgrInline.addEventListener("click", () => sendMsg(MSG.OPEN_MANAGER));
 el.btnOptions.addEventListener("click", () => sendMsg(MSG.OPEN_OPTIONS));
 
-chrome.runtime.onMessage.addListener((message) => {
-  if (message?.type === MSG.STATE_UPDATED && message.state) {
-    appState = message.state;
-    renderAll();
-  }
+subscribeToStateUpdates(MSG.STATE_UPDATED, (nextState) => {
+  appState = nextState;
+  renderAll();
 });
 
 async function init() {

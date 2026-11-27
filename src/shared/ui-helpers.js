@@ -2,21 +2,48 @@
  * Shared UI helpers for extension pages (Popup, Manager, Options).
  */
 
+import { getExtensionApi, sendRuntimeMessage } from "./browser-api.js";
+
 /**
- * Sends a structured message to the MV3 background service worker.
+ * Sends a structured message to the extension background service worker.
  * @param {string} type
  * @param {object} [payload]
  * @returns {Promise<{ ok: boolean, error?: string, [key: string]: any }>}
  */
 export function sendMsg(type, payload = {}) {
-  return new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type, payload }, (res) => {
-      if (chrome.runtime.lastError) {
-        resolve({ ok: false, error: chrome.runtime.lastError.message });
-        return;
-      }
-      resolve(res || { ok: false, error: "No response from extension background." });
-    });
+  return sendRuntimeMessage({ type, payload });
+}
+
+/**
+ * Opens a URL in a new browser tab (works in Chrome and Safari).
+ * @param {string} url
+ */
+export function openTab(url) {
+  const api = getExtensionApi();
+  return api.tabs.create({ url });
+}
+
+/**
+ * Queries active tab metadata safely across Chrome and Safari.
+ * @returns {Promise<any|null>}
+ */
+export async function getActiveTab() {
+  const api = getExtensionApi();
+  const tabs = await api.tabs.query({ active: true, currentWindow: true });
+  return tabs?.[0] || null;
+}
+
+/**
+ * Subscribes to background state update broadcasts.
+ * @param {string} msgType
+ * @param {Function} callback
+ */
+export function subscribeToStateUpdates(msgType, callback) {
+  const api = getExtensionApi();
+  api?.runtime?.onMessage?.addListener((message) => {
+    if (message?.type === msgType && message.state) {
+      callback(message.state);
+    }
   });
 }
 
@@ -46,7 +73,7 @@ export function downloadJsonFile(filename, data) {
   anchor.href = url;
   anchor.download = filename;
   anchor.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /**

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YT Categories &amp; Playlists</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <img src="../../icons/icon32.png" alt="" class="brand-icon" />
+          <div>
+            <div class="brand-title">YT Categories</div>
+            <div class="brand-sub" id="library-summary">Loading...</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="icon-btn" id="btn-manager" title="Open Full Manager">📂</button>
+          <button type="button" class="icon-btn" id="btn-options" title="Settings &amp; Backup">⚙️</button>
+        </div>
+      </header>
+
+      <section class="current-video-card" id="current-video-section" hidden>
+        <div class="cv-row">
+          <img id="cv-thumb" class="cv-thumb" src="" alt="" />
+          <div class="cv-info">
+            <div class="cv-badge">Active Tab Video</div>
+            <div class="cv-title" id="cv-title"></div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="cv-toggle-picker">+ Save</button>
+        </div>
+        <div class="cv-quick-assign" id="cv-quick-assign" hidden></div>
+      </section>
+
+      <section class="controls">
+        <input
+          type="search"
+          id="search-input"
+          class="input"
+          placeholder="Search categories, playlists, or videos..."
+        />
+        <div class="action-row">
+          <button type="button" class="btn btn-soft btn-sm" id="btn-new-cat">+ New Category</button>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-new-pl">+ New Playlist</button>
+          <button type="button" class="btn btn-accent-soft btn-sm" id="btn-open-mgr-inline">Manage All</button>
+        </div>
+      </section>
+
+      <section class="create-drawer" id="create-drawer" hidden></section>
+
+      <nav class="cat-pills" id="cat-pills"></nav>
+
+      <main class="content" id="playlist-list"></main>
+
+      <footer class="status-bar" id="status-bar" hidden></footer>
+    </div>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

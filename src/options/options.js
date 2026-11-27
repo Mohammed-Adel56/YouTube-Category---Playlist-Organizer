@@ -1,5 +1,10 @@
 import { MSG } from "../shared/constants.js";
-import { downloadJsonFile, readJsonFile, sendMsg } from "../shared/ui-helpers.js";
+import {
+  downloadJsonFile,
+  readJsonFile,
+  sendMsg,
+  subscribeToStateUpdates
+} from "../shared/ui-helpers.js";
 
 let appState = null;
 
@@ -66,11 +71,9 @@ el.optImport.addEventListener("change", async (e) => {
 
 el.btnOpenManager.addEventListener("click", () => sendMsg(MSG.OPEN_MANAGER));
 
-chrome.runtime.onMessage.addListener((message) => {
-  if (message?.type === MSG.STATE_UPDATED && message.state) {
-    appState = message.state;
-    render();
-  }
+subscribeToStateUpdates(MSG.STATE_UPDATED, (nextState) => {
+  appState = nextState;
+  render();
 });
 
 async function init() {

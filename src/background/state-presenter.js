@@ -1,8 +1,9 @@
 /**
  * Formats client-facing state and broadcasts live updates across extension
- * views and open YouTube tabs.
+ * views and open YouTube tabs (Chrome + Safari compatible).
  */
 
+import { getExtensionApi } from "../shared/browser-api.js";
 import { MSG } from "../shared/constants.js";
 
 /**
@@ -25,24 +26,25 @@ export function sanitizeStateForClient(state) {
  * @param {object} state
  */
 export async function broadcastStateUpdate(state) {
+  const api = getExtensionApi();
   const payload = {
     type: MSG.STATE_UPDATED,
     state: sanitizeStateForClient(state)
   };
 
   try {
-    await chrome.runtime.sendMessage(payload);
+    await Promise.resolve(api.runtime.sendMessage(payload));
   } catch {
     // No popup, manager, or options page open
   }
 
   try {
-    const tabs = await chrome.tabs.query({
+    const tabs = await api.tabs.query({
       url: ["https://www.youtube.com/*", "https://m.youtube.com/*"]
     });
     for (const tab of tabs) {
       if (tab.id) {
-        chrome.tabs.sendMessage(tab.id, payload).catch(() => {});
+        Promise.resolve(api.tabs.sendMessage(tab.id, payload)).catch(() => {});
       }
     }
   } catch {

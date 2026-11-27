@@ -60,11 +60,13 @@
       document.querySelector("ytd-watch-metadata h1 yt-formatted-string") ||
       document.querySelector("ytd-watch-metadata #title h1") ||
       document.querySelector("ytd-reel-video-renderer[is-active] h2") ||
+      document.querySelector("ytm-slim-video-information-renderer h2") ||
       document.querySelector("h1.title");
     const channelEl =
       document.querySelector("ytd-watch-metadata ytd-channel-name a") ||
       document.querySelector("ytd-watch-metadata #channel-name a") ||
-      document.querySelector("ytd-reel-video-renderer[is-active] ytd-channel-name a");
+      document.querySelector("ytd-reel-video-renderer[is-active] ytd-channel-name a") ||
+      document.querySelector("ytm-slim-owner-renderer .slim-owner-channel-name");
 
     const title =
       titleEl?.textContent?.trim() ||
@@ -95,11 +97,13 @@
       card.querySelector("#video-title") ||
       card.querySelector(".yt-lockup-metadata-view-model__title") ||
       card.querySelector("a#video-title-link") ||
-      card.querySelector("h3 a");
+      card.querySelector("h3 a") ||
+      card.querySelector("h3");
     const channelEl =
       card.querySelector("ytd-channel-name a") ||
       card.querySelector("#channel-name #text") ||
-      card.querySelector(".yt-content-metadata-view-model__metadata-text");
+      card.querySelector(".yt-content-metadata-view-model__metadata-text") ||
+      card.querySelector(".ytm-badge-and-byline-item-byline");
 
     const title =
       titleEl?.getAttribute("title")?.trim() ||
@@ -118,6 +122,9 @@
   function findCardThumbnailHost(card) {
     const ytdThumb = card.querySelector("ytd-thumbnail");
     if (ytdThumb) return ytdThumb;
+
+    const ytmThumb = card.querySelector("ytm-thumbnail-cover");
+    if (ytmThumb) return ytmThumb.parentElement || ytmThumb;
 
     const lockup = card.matches("yt-lockup-view-model, ytm-shorts-lockup-view-model")
       ? card

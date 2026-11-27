@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Settings &amp; Backup — YT Categories</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header class="header">
+        <div class="brand">
+          <img src="../../icons/icon48.png" alt="" />
+          <div>
+            <h1>Settings &amp; Library Backup</h1>
+            <p>Customize YouTube page buttons and export or restore your local categories and playlists.</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-open-manager">📂 Open Library Manager</button>
+      </header>
+
+      <div id="status-banner" class="banner" hidden></div>
+
+      <section class="card">
+        <h2>1. YouTube Page Buttons</h2>
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <div>
+              <strong>Watch Page "Add to Category" Button</strong>
+              <div class="sub">Show the button next to Like/Share/Save under YouTube videos and Shorts.</div>
+            </div>
+            <input type="checkbox" id="opt-watch-btn" />
+          </label>
+          <label class="toggle-row">
+            <div>
+              <strong>Video Card Icon Badge</strong>
+              <div class="sub">Show the quick-add icon on video thumbnails across Home, Search, and Sidebar.</div>
+            </div>
+            <input type="checkbox" id="opt-card-btn" />
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. Backup &amp; Restore</h2>
+        <p class="sub">All categories, playlists, and saved video links are stored locally in Chrome — no account or OAuth login required.</p>
+        <div class="actions-row">
+          <button type="button" class="btn btn-soft" id="opt-export">⬇️ Export JSON Backup</button>
+          <label class="btn btn-soft" style="cursor:pointer;">
+            ⬆️ Import JSON Backup
+            <input type="file" id="opt-import" accept="application/json" hidden />
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
